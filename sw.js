@@ -1,4 +1,4 @@
-const C='hall-customer-v1',F=["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "hplan.js", "hall.css"];
+const C='mrasemyar-customer-v2',F=["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "hplan.js", "hlogo.js", "hall.css"];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(f=>c.add(f).catch(()=>0)))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||e.request.headers.has('Authorization')||new URL(e.request.url).origin!==location.origin)return;

@@ -1,38 +1,97 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>چیدمان میزهای تالار</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#9d2449">
-<link rel="stylesheet" href="hall.css?v=1"><style>body{padding-bottom:20px}.hd{text-align:center;padding:6px 0}.hd .t{font-size:20px;font-weight:800;color:var(--pr)}.hd .n{font-size:17px;margin:2px 0}.leg{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mu);margin-top:6px}.leg i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-inline-end:4px}</style></head><body>
-<header><b>💍 چیدمان میزهای تالار</b><span id="st"></span><button onclick="load()" title="به‌روزرسانی">🔄</button></header>
-<main>
-<section><div class="hd" id="hd"><div class="empty">در حال بارگذاری…</div></div></section>
-<section><h3>میز من کدام است؟</h3><div class="row"><input id="mob" class="l" inputmode="numeric" placeholder="شماره موبایل ثبت‌شده (۰۹…)"><button style="flex:0;white-space:nowrap" onclick="findMine()">پیدا کن</button></div><div id="mine" class="hint"></div></section>
-<section><div class="row" style="margin-bottom:6px"><button class="g" onclick="zoom(1/1.25)">➖</button><button class="g" onclick="zoom(1.25)">➕</button><button class="g" onclick="fit()">⤢ جا شدن در صفحه</button></div>
-<div class="cv" id="cv"><canvas id="c"></canvas></div>
-<div class="leg"><span><i style="background:#c58a00"></i>میز VIP (نزدیک میدان رقص)</span><span><i style="background:#2f7d79"></i>میز معمولی</span><span><i style="background:#e11d48"></i>میز شما</span></div></section>
-</main><div id="toast"></div>
-<script src="hplan.js?v=1"></script>
+<title>مراسم‌یار — تکمیل چیدمان</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#111111">
+<link rel="stylesheet" href="hall.css?v=3"><style>:root{--pr:#111;--pr2:#444}body{padding-bottom:30px}.ban{border-radius:12px;padding:10px 12px;margin:0 0 10px;font-weight:700;line-height:1.9}.ban.i{background:#eef2ff;color:#1e3a8a}.ban.w{background:#fef3c7;color:#92400e}.ban.e{background:#fee2e2;color:#991b1b}.ban.o{background:#dcfce7;color:#166534}.hd{text-align:center}.hd .t{font-size:19px;font-weight:800}.hd .n{font-size:16px;margin:2px 0}</style></head><body>
+<header><span id="hl" style="width:44px;height:34px;display:inline-block"></span><b>مراسم‌یار</b><span id="st"></span><button onclick="load(true)" title="به‌روزرسانی">🔄</button></header>
+<main id="msgbox" hidden><section><div class="empty" id="msgt"></div></section></main>
+<main id="app" hidden>
+<section class="hd" id="hd"></section>
+<div id="bn"></div>
+<section><div class="stats"><div>میزهای تکمیل‌شده<b id="s1">۰</b></div><div>کل نفرات<b id="s2">۰</b></div><div>میز خالی<b id="s3">۰</b></div></div><div class="bar"><i id="pb"></i></div><div class="hint" id="qt"></div></section>
+<section><div class="row" style="margin-bottom:6px"><button class="g" onclick="zoom(1/1.25)">➖</button><button class="g" onclick="zoom(1.25)">➕</button><button class="g" onclick="fit()">⤢ جا شدن</button></div>
+<div class="cv" id="cv"><canvas id="c"></canvas></div><p class="hint">روی هر میز بزنید و نام و تعداد نفرات را وارد کنید. تعداد هر میز از ظرفیت آن بیشتر نمی‌شود.</p></section>
+<section><h3>فهرست میزها</h3><input id="q" placeholder="جستجو: شماره میز یا نام…" oninput="renderList()"><div id="list"></div></section>
+</main>
+<div id="sheetbg" onclick="closeSheet()"></div><div id="sheet"></div><div id="toast"></div>
+<script src="hlogo.js?v=3"></script><script src="hplan.js?v=3"></script>
 <script>
 const $=s=>document.querySelector(s),toFa=s=>String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]),fa2en=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>toFa(Math.round(n||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'٬'))+' تومان';
+const LSg=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},LSs=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function j2g(jy,jm,jd){jy+=1595;let days=-355668+365*jy+Math.floor(jy/33)*8+Math.floor(((jy%33)+3)/4)+jd+(jm<7?(jm-1)*31:(jm-7)*30+186);let gy=400*Math.floor(days/146097);days%=146097;if(days>36524){gy+=100*Math.floor(--days/36524);days%=36524;if(days>=365)days++}gy+=4*Math.floor(days/1461);days%=1461;if(days>365){gy+=Math.floor((days-1)/365);days=(days-1)%365}let gd=days+1;const sal=[0,31,((gy%4===0&&gy%100!==0)||gy%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];let gm=0;for(gm=0;gm<13&&gd>sal[gm];gm++)gd-=sal[gm];return[gy,gm,gd]}
+function daysLeft(dl){const m=/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(fa2en(dl||''));if(!m)return null;const g=j2g(+m[1],+m[2],+m[3]),d=new Date(g[0],g[1]-1,g[2]),t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/864e5)}
 const MN=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
-let D=null,Z=.4,hi=null;
-function toast(m){const e=$('#toast');e.textContent=m;e.style.opacity=1;setTimeout(()=>e.style.opacity=0,3500)}
-const normMob=s=>{let m=fa2en(s).replace(/[^\d]/g,'');if(m.startsWith('0098'))m=m.slice(4);else if(m.startsWith('98')&&m.length>=12)m=m.slice(2);if(m.length===10&&m[0]==='9')m='0'+m;return m};
-async function hash(eid,mob){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(eid+'|'+normMob(mob)));return[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,12)}
 const dfa=d=>{const m=/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(fa2en(d||''));return m?toFa(+m[3])+' '+MN[+m[2]-1]+' '+toFa(m[1]):(d||'')};
-async function load(){try{const r=await fetch('layout.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;D=await r.json();$('#st').textContent='';render()}catch(e){if(!D)$('#hd').innerHTML='<div class="empty">چیدمان هنوز منتشر نشده است. کمی بعد دوباره امتحان کنید.</div>';else $('#st').textContent='⚠ آفلاین'}}
-function ev(){return{plan:D.plan,tables:D.tables.map(t=>Object.assign({id:'n'+t.n},t))}}
-function render(){if(!D)return;
- $('#hd').innerHTML='<div class="t">'+(D.title||'')+'</div><div class="n">'+(D.bride||'')+' ♥ '+(D.groom||'')+'</div><div class="hint">'+dfa(D.date)+' • ساعت '+toFa(D.start||'')+' تا '+toFa(D.end||'')+' • '+(D.meal==='after'?'پس از شام (پذیرایی)':'شام')+'</div><div class="hint">'+toFa(D.tables.length)+' میز</div>';
- const c=$('#c'),e=ev(),p=D.plan,dpr=Math.min(2,window.devicePixelRatio||1);c.style.width=Math.round(p.W*Z)+'px';c.style.height=Math.round(p.H*Z)+'px';c.width=Math.round(p.W*Z*dpr);c.height=Math.round(p.H*Z*dpr);
- const x=c.getContext('2d');x.setTransform(Z*dpr,0,0,Z*dpr,0,0);HP.draw(x,e,{pub:true,hi:hi})}
-function zoom(k){Z=Math.min(1.6,Math.max(.15,Z*k));render()}
-function fit(){if(!D)return;Z=Math.min(1.2,($('#cv').clientWidth-4)/D.plan.W);render()}
-async function findMine(){if(!D)return;const m=normMob($('#mob').value);if(!/^09\d{9}$/.test(m))return toast('شماره موبایل را درست وارد کنید');
- const n=D.find&&D.find[await hash(D.eid,m)];const out=$('#mine');
- if(!n){hi=null;out.textContent='برای این شماره میزی ثبت نشده است. با میزبان مراسم تماس بگیرید.';return render()}
- hi='n'+n;out.innerHTML='<b style="font-size:18px;color:var(--pr)">میز شما: شماره '+toFa(n)+'</b>';render();
- const t=D.tables.find(t=>t.n===n);if(t){const cv=$('#cv');cv.scrollLeft=Math.max(0,t.x*Z-cv.clientWidth/2);cv.scrollTop=Math.max(0,t.y*Z-cv.clientHeight/2)}}
+function toast(m){const e=$('#toast');e.textContent=m;e.style.opacity=1;setTimeout(()=>e.style.opacity=0,3200)}
+function msg(t){$('#app').hidden=true;$('#msgbox').hidden=false;$('#msgt').innerHTML=t}
+/* ---- لینک دسترسی: در #fragment است و به سرور فرستاده نمی‌شود ---- */
+let C=null,D=null,sha='',dirty=false,sel=null,Z=.4,cur=null,gn=1,pt=0,busy=false,shownRemind=false;const cache={};
+(function(){const h=location.hash.replace(/^#/,'');if(h){const p=new URLSearchParams(h);if(p.get('e')&&p.get('k')&&p.get('t')&&p.get('r')){C={e:p.get('e'),k:p.get('k'),t:p.get('t'),r:p.get('r')};LSs('hc-link',C);try{history.replaceState(null,'',location.pathname)}catch(e){}}}if(!C)C=LSg('hc-link')})();
+async function gh(m,path,body){const r=await fetch('https://api.github.com'+path,{method:m,cache:'no-store',headers:Object.assign({Authorization:'Bearer '+C.t,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});let j=null;try{j=await r.json()}catch(e){}return{s:r.status,j}}
+const P=()=>'/repos/'+C.r+'/contents/share/'+C.e+'.json';
+const dec=g=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(String(g.content).replace(/\n/g,'')),c=>c.charCodeAt(0))));
+function mergeT(local,remote){const m={};for(const t of(remote||[]).concat(local||[])){const o=m[t.id];if(!o||(t.tu||0)>(o.tu||0))m[t.id]=t}return(remote||[]).map(t=>m[t.id])}
+async function load(manual){if(!C){return msg('این صفحه با لینک اختصاصی باز می‌شود.<br>لینک دسترسی را از مدیر تالار بگیرید و دوباره باز کنید.')}
+ if(busy)return;busy=true;$('#st').textContent='⏳';
+ try{const r=await gh('GET',P());
+  if(r.s===401||r.s===403){return msg('⛔ این لینک دیگر معتبر نیست (کد '+r.s+').<br>از مدیر تالار لینک جدید بخواهید.')}
+  if(r.s===404){return msg('اطلاعات این مراسم هنوز آماده نیست یا دسترسی باطل شده.<br>کمی بعد دوباره امتحان کنید یا با مدیر تالار تماس بگیرید.')}
+  if(r.s!==200)throw new Error('GitHub '+r.s+(r.j&&r.j.message?': '+r.j.message:''));
+  const d=dec(r.j);if(d.locked||d.key!==C.k)return msg('⛔ دسترسی شما توسط مدیر تالار قطع شده است.<br>برای ادامه، لینک جدید بخواهید.');
+  sha=r.j.sha;if(dirty&&D)d.tables=mergeT(D.tables,d.tables);D=d;$('#msgbox').hidden=true;$('#app').hidden=false;$('#st').textContent='';render();remind()}
+ catch(e){$('#st').textContent='⚠ آفلاین';if(!D)msg('بارگذاری ممکن نشد: '+esc(e.message||e)+'<br><button onclick="load(true)">تلاش دوباره</button>');else if(manual)toast('اتصال برقرار نشد: '+(e.message||e))}
+ finally{busy=false}}
+/* ---- نمایش ---- */
+const closed=()=>{const d=daysLeft(D.deadline);return d!=null&&d<0};
+function title(){const k=D.kind||'wedding',f=o=>((o&&o.fn||'')+' '+(o&&o.ln||'')).trim();
+ if(k==='wedding')return{t:D.title,n:f(D.bride)+' ♥ '+f(D.groom)};if(k==='birthday')return{t:D.title,n:'جشن تولد '+f(D.person)};return{t:D.title,n:'مراسم ختم '+((D.person&&D.person.title)||'مرحوم')+' '+f(D.person)}}
+function render(){const T=title(),tb=D.tables,reg=tb.filter(t=>t.fam),per=reg.reduce((s,t)=>s+(t.guests|0),0);
+ $('#hd').innerHTML='<div class="t">'+esc(T.t)+'</div><div class="n">'+esc(T.n)+'</div><div class="hint">'+dfa(D.date)+' • ساعت '+toFa(D.start||'')+' تا '+toFa(D.end||'')+'</div>';
+ const d=daysLeft(D.deadline),left=tb.length-reg.length;let b='';
+ if(D.deadline){if(d<0)b='<div class="ban e">⛔ مهلت تکمیل چیدمان تمام شده ('+dfa(D.deadline)+'). برای تغییر با مدیر تالار تماس بگیرید.</div>';
+  else if(left>0)b='<div class="ban '+(d<=3?'w':'i')+'">'+(d<=3?'⚠ فقط '+toFa(d)+' روز تا مهلت مانده! ':'⏰ '+toFa(d)+' روز تا مهلت تکمیل ('+dfa(D.deadline)+'). ')+'هنوز '+toFa(left)+' میز بدون نام است؛ لطفاً لیست را کامل کنید.</div>';
+  else b='<div class="ban o">✅ همه‌ی میزها تکمیل شده است. تا مهلت ('+dfa(D.deadline)+') می‌توانید اصلاح کنید.</div>'}
+ else if(left>0)b='<div class="ban i">هنوز '+toFa(left)+' میز بدون نام است؛ لطفاً لیست را کامل کنید.</div>';else b='<div class="ban o">✅ همه‌ی میزها تکمیل شده است.</div>';
+ $('#bn').innerHTML=b;$('#s1').textContent=toFa(reg.length)+'/'+toFa(tb.length);$('#s2').textContent=toFa(per);$('#s3').textContent=toFa(left);$('#pb').style.width=(tb.length?Math.round(reg.length*100/tb.length):0)+'%';
+ const pr=D.pricing||{per:[],flat:[]},lines=pr.per.map(x=>[x.n,x.p*per]).concat(pr.flat.map(x=>[x.n,x.p])),tot=lines.reduce((s,l)=>s+l[1],0);
+ $('#qt').innerHTML=lines.length?'<b>برآورد هزینه (بر اساس '+toFa(per)+' نفر):</b><br>'+lines.map(l=>esc(l[0])+': '+money(l[1])).join('<br>')+'<br><b>جمع: '+money(tot)+'</b>':'';
+ draw();renderList()}
+const evw=()=>({plan:D.plan,kind:D.kind,tables:D.tables});
+function draw(){if(!D||$('#app').hidden)return;HP.render($('#c'),evw(),{scale:Z,dpr:window.devicePixelRatio||1,cache,sel})}
+function zoom(k){Z=Math.min(1.6,Math.max(.15,Z*k));draw()}
+function fit(){if(D){Z=Math.min(1.2,($('#cv').clientWidth-4)/D.plan.W);draw()}}
+function renderList(){const q=fa2en($('#q').value).trim().toLowerCase();let L=D.tables.slice().sort((a,b)=>a.n-b.n);if(q)L=L.filter(t=>String(t.n)===q||(t.fam&&((t.fam.fn||'')+' '+(t.fam.ln||'')).toLowerCase().includes(q)));
+ $('#list').innerHTML=L.map(t=>'<div class="item" onclick="openT(\''+t.id+'\')"><div class="n">'+toFa(t.n)+'</div><div class="m"><b>'+(t.fam?esc((t.fam.fn||'')+' '+(t.fam.ln||'')):'— خالی —')+'</b><small>'+(t.fam?toFa(t.guests)+' نفر • ':'')+'ظرفیت '+toFa(t.seats)+' نفر'+(t.rel?' • '+esc(t.rel):'')+'</small></div></div>').join('')||'<div class="empty">موردی نیست</div>'}
+/* ---- ویرایش میز ---- */
+function closeSheet(){document.body.classList.remove('sh');sel=null;draw()}
+$('#c').addEventListener('click',e=>{if(!D)return;const r=$('#c').getBoundingClientRect(),t=HP.hit(evw(),(e.clientX-r.left)/Z,(e.clientY-r.top)/Z);if(t)openT(t.id)});
+function openT(id){const t=D.tables.find(x=>x.id===id);if(!t)return;cur=t;sel=id;gn=Math.min(t.seats,Math.max(1,t.guests||Math.min(4,t.seats)));draw();const f=t.fam||{},ro=closed();
+ $('#sheet').innerHTML='<div class="row" style="align-items:center"><div class="big" style="flex:3">میز '+toFa(t.n)+'</div><button class="g" style="flex:0" onclick="closeSheet()">✖</button></div><div class="hint">ظرفیت این میز: حداکثر '+toFa(t.seats)+' نفر'+(HP.isVip(t,D.plan)?' • میز VIP':'')+'</div>'
+ +(ro?'<div class="ban e">مهلت تمام شده؛ فقط مشاهده.</div>':'')
+ +'<div class="row"><input id="t-fn" placeholder="نام" value="'+esc(f.fn||'')+'" '+(ro?'disabled':'')+'><input id="t-ln" placeholder="نام خانوادگی" value="'+esc(f.ln||'')+'" '+(ro?'disabled':'')+'></div>'
+ +'<input id="t-mob" class="l" inputmode="numeric" placeholder="موبایل (اختیاری)" value="'+esc(f.mob||'')+'" '+(ro?'disabled':'')+'>'
+ +'<input id="t-rel" list="rels" placeholder="نسبت (مثلاً خانواده عروس، دوست داماد)" value="'+esc(t.rel||'')+'" '+(ro?'disabled':'')+'><datalist id="rels"><option>خانواده عروس<option>خانواده داماد<option>فامیل<option>دوست<option>همکار<option>همسایه</datalist>'
+ +'<span class="fl">تعداد نفرات این میز</span><div class="step"><button class="g" onclick="gstep(-1)">−</button><b id="t-gn">'+toFa(gn)+'</b><button class="g" onclick="gstep(1)">+</button></div>'
+ +(ro?'':'<div class="row"><button class="k" onclick="saveT()">💾 ذخیره</button>'+(t.fam?'<button class="r" onclick="clearT()">🗑 خالی‌کردن میز</button>':'')+'</div>');
+ document.body.classList.add('sh')}
+function gstep(d){if(closed())return;const n=gn+d;if(n>cur.seats){toast('ظرفیت این میز حداکثر '+toFa(cur.seats)+' نفر است');return}gn=Math.max(1,n);$('#t-gn').textContent=toFa(gn)}
+function saveT(){if(closed())return;const fn=$('#t-fn').value.trim(),ln=$('#t-ln').value.trim();if(!fn||!ln)return toast('نام و نام خانوادگی را بنویسید');
+ let mob=fa2en($('#t-mob').value).replace(/[^\d]/g,'');if(mob&&!/^09\d{9}$/.test(mob))return toast('موبایل باید ۱۱ رقم و با ۰۹ شروع شود (یا خالی بگذارید)');
+ cur.fam={fn,ln,mob};cur.rel=$('#t-rel').value.trim();cur.guests=Math.min(gn,cur.seats);cur.tu=Date.now();touched();closeSheet();toast('ثبت شد ✔')}
+function clearT(){if(closed()||!confirm('میز '+toFa(cur.n)+' خالی شود؟'))return;cur.fam=null;cur.rel='';cur.guests=0;cur.tu=Date.now();touched();closeSheet()}
+function touched(){dirty=true;render();clearTimeout(pt);pt=setTimeout(push,2500);$('#st').textContent='⏳ در حال ذخیره…'}
+async function push(){if(!dirty||!C||busy){if(dirty)pt=setTimeout(push,2500);return}busy=true;
+ try{for(let i=0;i<4;i++){const body=Object.assign({},D,{updated:Date.now()});const r=await gh('PUT',P(),{message:'owner',content:btoa(unescape(encodeURIComponent(JSON.stringify(body)))),sha:sha});
+   if(r.s===200||r.s===201){sha=r.j.content.sha;dirty=false;$('#st').textContent='✔ ذخیره شد';setTimeout(()=>{if(!dirty)$('#st').textContent=''},2500);return}
+   if(r.s===409||r.s===422){const g=await gh('GET',P());if(g.s===200){const d=dec(g.j);if(d.locked||d.key!==C.k){dirty=false;return msg('⛔ دسترسی شما قطع شده است.')}sha=g.j.sha;D.tables=mergeT(D.tables,d.tables);continue}}
+   throw new Error('GitHub '+r.s)}throw new Error('تداخل در ذخیره')}
+ catch(e){$('#st').textContent='⚠ ذخیره نشد؛ دوباره تلاش می‌شود';pt=setTimeout(push,8000)}finally{busy=false}}
+function remind(){if(shownRemind||!D.deadline)return;const d=daysLeft(D.deadline),left=D.tables.filter(t=>!t.fam).length;shownRemind=true;if(d!=null&&d>=0&&d<=3&&left>0){$('#sheet').innerHTML='<div class="big">⏰ یادآوری</div><p>فقط <b>'+toFa(d)+'</b> روز تا مهلت تکمیل چیدمان مانده و هنوز <b>'+toFa(left)+'</b> میز بدون نام است.</p><button style="width:100%" onclick="closeSheet()">متوجه شدم، ادامه می‌دهم</button>';document.body.classList.add('sh')}}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+$('#hl').innerHTML=logoSvg('#fff');
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-load().then(()=>setTimeout(fit,50));setInterval(load,60000);
+load();setInterval(()=>{if(!dirty&&!document.body.classList.contains('sh'))load()},60000);window.addEventListener('resize',()=>{if(D)draw()});
+setTimeout(fit,600);
 </script></body></html>
